@@ -1,0 +1,2272 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>LICEO LEONIDA - Campus Open World</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #090514;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            color: #fff;
+        }
+        .font-display {
+            font-family: 'Orbitron', sans-serif;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        /* Effetti Neon Vice City / Leonida */
+        .neon-text-pink {
+            text-shadow: 0 0 8px rgba(255, 42, 133, 0.8), 0 0 20px rgba(255, 42, 133, 0.5);
+        }
+        .neon-text-cyan {
+            text-shadow: 0 0 8px rgba(0, 240, 255, 0.8), 0 0 20px rgba(0, 240, 255, 0.5);
+        }
+        .neon-box {
+            box-shadow: 0 0 15px rgba(255, 42, 133, 0.35), inset 0 0 10px rgba(0, 240, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        .vice-gradient {
+            background: linear-gradient(135deg, #ff2a85 0%, #ff7b00 50%, #7000ff 100%);
+        }
+        .vice-bg-overlay {
+            background: radial-gradient(circle at 50% 30%, rgba(255, 42, 133, 0.28) 0%, rgba(16, 8, 38, 0.94) 70%);
+        }
+        /* Pulsanti Touch Ergonomici */
+        .touch-btn {
+            transition: transform 0.08s ease, background-color 0.1s ease;
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+        }
+        .touch-btn:active, .touch-btn.active {
+            transform: scale(0.92);
+        }
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 12px rgba(255, 42, 133, 0.6); }
+            50% { box-shadow: 0 0 24px rgba(0, 240, 255, 0.9); }
+        }
+        .animate-glow {
+            animation: pulseGlow 2.5s infinite;
+        }
+        @keyframes sirenFlash {
+            0%, 49% { color: #ff2a55; text-shadow: 0 0 10px #ff2a55; }
+            50%, 100% { color: #00d9ff; text-shadow: 0 0 10px #00d9ff; }
+        }
+        .siren-active {
+            animation: sirenFlash 0.4s infinite;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- CANVAS PRINCIPALE DEL GIOCO -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- SCHERMATA INIZIALE (MENU PRINCIPALE) -->
+    <div id="startScreen" class="fixed inset-0 z-50 flex flex-col items-center justify-between p-6 vice-bg-overlay">
+        <div class="w-full flex justify-between items-center max-w-4xl">
+            <span class="text-xs font-bold tracking-widest uppercase px-3 py-1 rounded-full bg-white/10 text-cyan-300 border border-cyan-400/30">
+                CAMPUS LEONIDA • A.S. 2026
+            </span>
+            <button id="toggleAudioInitBtn" class="text-xs font-bold px-3 py-1.5 rounded-full bg-pink-600/30 border border-pink-500/50 text-pink-200 flex items-center gap-1.5">
+                <span id="audioInitIcon">🔊</span> Audio: ATTIVO
+            </button>
+        </div>
+
+        <div class="text-center my-auto max-w-xl">
+            <div class="inline-block px-4 py-1 mb-3 rounded-full bg-gradient-to-r from-pink-500/20 to-amber-500/20 border border-pink-400/40 text-amber-300 text-xs font-extrabold tracking-widest uppercase">
+                BENVENUTI AL CAMPUS STATALE
+            </div>
+            <h1 class="font-display text-4xl sm:text-6xl font-black tracking-tighter italic text-transparent bg-clip-text bg-gradient-to-r from-pink-500 via-amber-400 to-cyan-400 drop-shadow-lg mb-2">
+                LICEO LEONIDA
+            </h1>
+            <p class="text-sm sm:text-base text-slate-300 mb-6 px-4">
+                Sfreccia nel parcheggio docenti, consegna i registri in segreteria, supera le verifiche di statistica e semina i bidelli ispettori!
+            </p>
+
+            <!-- Selezione Personaggio -->
+            <div class="mb-6">
+                <p class="text-xs uppercase tracking-widest text-cyan-300 font-bold mb-2.5">Scegli il Docente Protagonista</p>
+                <div class="grid grid-cols-2 gap-3 max-w-lg mx-auto">
+                    <button id="charGrosso" onclick="selectCharacter('grosso')" class="char-select-btn p-3 rounded-2xl bg-pink-600/30 border-2 border-pink-500 text-left transition flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-pink-500 to-purple-700 flex items-center justify-center text-xl shadow-lg shrink-0">👩‍🏫</div>
+                        <div>
+                            <div class="font-display font-bold text-xs sm:text-sm text-white">PROF.SSA GROSSO</div>
+                            <div class="text-[11px] text-pink-200">+15% Analisi Logica (Bonus Crediti & Tempo)</div>
+                        </div>
+                    </button>
+                    <button id="charGuarino" onclick="selectCharacter('guarino')" class="char-select-btn p-3 rounded-2xl bg-white/5 border-2 border-white/15 text-left transition flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-700 flex items-center justify-center text-xl shadow-lg shrink-0">👨‍🏫</div>
+                        <div>
+                            <div class="font-display font-bold text-xs sm:text-sm text-white">PROF. GUARINO</div>
+                            <div class="text-[11px] text-cyan-200">+15% Maneggevolezza Statistica (Guida)</div>
+                        </div>
+                    </button>
+                </div>
+            </div>
+
+            <button id="startGameBtn" class="w-full max-w-xs py-4 px-8 rounded-2xl vice-gradient font-display font-black text-lg tracking-wider text-white shadow-2xl animate-glow active:scale-95 transition">
+                SUONA LA CAMPANELLA
+            </button>
+        </div>
+
+        <div class="w-full max-w-2xl grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px] text-slate-300 bg-black/40 p-3 rounded-2xl border border-white/10">
+            <div class="flex items-center gap-2"><span class="text-cyan-400 font-bold">🕹️ TOUCH:</span> Joystick SX + Pedali DX</div>
+            <div class="flex items-center gap-2"><span class="text-pink-400 font-bold">⌨️ PC:</span> WASD / Frecce + F + Spazio</div>
+            <div class="flex items-center gap-2 col-span-2 sm:col-span-1"><span class="text-amber-400 font-bold">📱 REGISTRO:</span> Compiti, Radio & Shop</div>
+        </div>
+    </div>
+
+    <!-- HUD DI GIOCO (VISIBILE IN PARTITA) -->
+    <div id="gameHud" class="fixed inset-0 pointer-events-none z-20 hidden flex-col justify-between p-2.5 sm:p-4">
+        
+        <!-- BARRA SUPERIORE: Minimappa a SX, Info & Orologio al Centro, Crediti/Note/Registro a DX -->
+        <div class="flex justify-between items-start w-full gap-2">
+            
+            <!-- Sinistra: Spazio per Minimappa disegnata su Canvas + Zona Campus -->
+            <div class="flex flex-col items-center">
+                <div id="minimapPlaceholder" class="w-[104px] h-[104px] sm:w-[130px] sm:h-[130px] rounded-full border-2 border-cyan-400/70 shadow-[0_0_15px_rgba(0,240,255,0.4)] bg-black/30 pointer-events-auto" onclick="toggleBigMapHint()"></div>
+                <div id="districtBadge" class="mt-1.5 px-2.5 py-0.5 rounded-full bg-black/75 border border-pink-500/40 text-[10px] sm:text-xs font-display font-bold text-pink-300 tracking-wider uppercase shadow">
+                    CORTILE CENTRALE
+                </div>
+            </div>
+
+            <!-- Centro: Banner Missione / Notifiche / Radio -->
+            <div class="flex flex-col items-center flex-1 max-w-md mx-auto">
+                <!-- Orologio & Radio Pill -->
+                <div class="flex items-center gap-2 px-3 py-1 rounded-full bg-black/70 border border-white/15 text-[11px] sm:text-xs font-semibold backdrop-blur-md">
+                    <span id="clockDisplay" class="font-display text-amber-300">08:15</span>
+                    <span class="text-white/30">|</span>
+                    <button id="hudRadioBtn" class="pointer-events-auto flex items-center gap-1 text-cyan-300 hover:text-white" onclick="cycleRadioStation()">
+                        <span>📻</span> <span id="radioStationName">RADIO RICREAZIONE</span>
+                    </button>
+                </div>
+
+                <!-- Obiettivo Missione Attiva -->
+                <div id="missionTracker" class="hidden mt-2 w-full px-3 py-2 rounded-xl bg-gradient-to-r from-purple-950/90 to-pink-950/90 border border-pink-400/50 shadow-lg text-center">
+                    <div class="flex justify-between items-center text-[10px] font-bold uppercase tracking-wider text-pink-300">
+                        <span id="missionTitleHud">CONSEGNA REGISTRI</span>
+                        <span id="missionTimerHud" class="font-display text-amber-300">01:15</span>
+                    </div>
+                    <div id="missionDescHud" class="text-xs font-semibold text-white truncate mt-0.5">
+                        Porta i registri in Segreteria prima della campanella!
+                    </div>
+                </div>
+
+                <!-- Toast Notifica Rapida -->
+                <div id="toastBanner" class="hidden mt-2 px-4 py-1.5 rounded-full bg-cyan-950/90 border border-cyan-400 text-cyan-200 text-xs font-bold shadow-lg transition-all">
+                    Notifica
+                </div>
+            </div>
+
+            <!-- Destra: Crediti Scolastici, Energia/Caffè, Note Disciplinari e Bottone Registro Elettronico -->
+            <div class="flex flex-col items-end gap-1.5">
+                <div class="flex items-center gap-2">
+                    <!-- Bottone Registro Elettronico -->
+                    <button id="openPhoneBtn" onclick="togglePhoneMenu()" class="pointer-events-auto w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-pink-600 to-purple-700 border border-pink-300/50 shadow-lg flex items-center justify-center text-lg active:scale-90 transition relative">
+                        📱
+                        <span id="phoneBadge" class="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-cyan-400 animate-ping"></span>
+                    </button>
+                    <!-- Contatore Crediti -->
+                    <div class="px-3 py-1.5 rounded-xl bg-black/75 border border-emerald-500/40 text-right backdrop-blur-md">
+                        <div id="moneyDisplay" class="font-display font-black text-sm sm:text-lg text-emerald-400 leading-none">2,500 PT</div>
+                        <div id="repDisplay" class="text-[10px] text-slate-400 font-semibold mt-0.5">VOTO: 10/10</div>
+                    </div>
+                </div>
+
+                <!-- Barre Energia & Scorta Caffè -->
+                <div class="w-28 sm:w-36 bg-black/75 p-1.5 rounded-xl border border-white/15 backdrop-blur-md space-y-1">
+                    <div class="w-full h-2 bg-red-950 rounded-full overflow-hidden" title="Energia Docente">
+                        <div id="healthBar" class="h-full bg-gradient-to-r from-rose-500 to-emerald-400 transition-all duration-150" style="width: 100%"></div>
+                    </div>
+                    <div class="w-full h-1.5 bg-sky-950 rounded-full overflow-hidden" title="Carica Caffè">
+                        <div id="armorBar" class="h-full bg-amber-400 transition-all duration-150" style="width: 50%"></div>
+                    </div>
+                </div>
+
+                <!-- Note Disciplinari / Sospetto Preside -->
+                <div id="wantedStars" class="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-black/70 border border-white/10 text-xs sm:text-sm" title="Note Disciplinari del Preside">
+                    <span class="text-[9px] font-bold text-slate-400 mr-0.5">NOTE</span>
+                    <span class="star text-slate-600">★</span>
+                    <span class="star text-slate-600">★</span>
+                    <span class="star text-slate-600">★</span>
+                    <span class="star text-slate-600">★</span>
+                    <span class="star text-slate-600">★</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- AREA INFERIORE: CONTROLLI TOUCH MOBILE -->
+        <div class="flex justify-between items-end w-full pb-1 sm:pb-2">
+            
+            <!-- JOYSTICK ANALOGICO SINISTRO -->
+            <div id="joystickZone" class="pointer-events-auto relative w-32 h-32 sm:w-36 sm:h-36 rounded-full bg-white/5 border-2 border-white/20 flex items-center justify-center backdrop-blur-sm">
+                <div class="w-16 h-16 rounded-full border border-white/10 pointer-events-none"></div>
+                <div id="joystickKnob" class="absolute w-14 h-14 rounded-full bg-gradient-to-tr from-pink-500/80 to-cyan-400/80 border-2 border-white shadow-[0_0_15px_rgba(255,42,133,0.7)] pointer-events-none"></div>
+            </div>
+
+            <!-- Tachimetro / Stato Veicolo al centro basso -->
+            <div id="vehicleHudPanel" class="hidden flex-col items-center px-4 py-1.5 rounded-2xl bg-black/75 border border-cyan-500/40 backdrop-blur-md mb-1">
+                <div id="vehicleNameHud" class="text-[10px] font-bold uppercase tracking-widest text-cyan-300">CHEETAH TURBO</div>
+                <div class="flex items-baseline gap-1">
+                    <span id="speedHud" class="font-display font-black text-2xl text-white">0</span>
+                    <span class="text-[10px] text-slate-400 font-bold">KM/H</span>
+                </div>
+                <div class="w-24 h-1 bg-slate-800 rounded-full overflow-hidden mt-1">
+                    <div id="vehicleHpHud" class="h-full bg-amber-400" style="width: 100%"></div>
+                </div>
+            </div>
+
+            <!-- PULSANTI AZIONE DESTRI (Dinamici: A Piedi vs In Auto) -->
+            <div class="flex flex-col items-end gap-2.5 pointer-events-auto">
+                
+                <!-- Riga Superiore: Entra/Esci Veicolo & Clacson/Azione -->
+                <div class="flex items-center gap-2.5">
+                    <button id="btnSecondaryAction" class="touch-btn w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-slate-900/80 border border-cyan-400/50 flex flex-col items-center justify-center shadow-lg">
+                        <span id="iconSecondary" class="text-lg">⚡</span>
+                        <span id="labelSecondary" class="text-[9px] font-bold uppercase text-cyan-200">SCATTO</span>
+                    </button>
+
+                    <button id="btnEnterExit" class="touch-btn w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-amber-500/80 to-pink-600/80 border border-white/40 flex flex-col items-center justify-center shadow-lg">
+                        <span id="iconEnterExit" class="text-xl">🚗</span>
+                        <span id="labelEnterExit" class="text-[9px] font-extrabold uppercase text-white">ENTRA</span>
+                    </button>
+                </div>
+
+                <!-- Riga Inferiore: Controlli A Piedi -->
+                <div id="onFootControls" class="flex items-center gap-2.5">
+                    <button id="btnSprint" class="touch-btn w-16 h-16 rounded-full bg-cyan-600/50 border-2 border-cyan-300/70 flex flex-col items-center justify-center shadow-lg">
+                        <span class="text-xl">🏃</span>
+                        <span class="text-[10px] font-extrabold">CORRI</span>
+                    </button>
+                    <button id="btnInteract" class="touch-btn w-16 h-16 rounded-full bg-pink-600/60 border-2 border-pink-300/70 flex flex-col items-center justify-center shadow-lg">
+                        <span class="text-xl">📚</span>
+                        <span class="text-[10px] font-extrabold">APPUNTI</span>
+                    </button>
+                </div>
+
+                <!-- Riga Inferiore: Controlli In Auto -->
+                <div id="inCarControls" class="hidden items-center gap-2">
+                    <button id="btnDrift" class="touch-btn w-13 h-14 rounded-2xl bg-purple-600/60 border border-purple-300/70 flex flex-col items-center justify-center shadow-lg">
+                        <span class="text-sm font-black">DRIFT</span>
+                    </button>
+                    <button id="btnBrake" class="touch-btn w-14 h-16 rounded-2xl bg-rose-600/70 border-2 border-rose-300/80 flex flex-col items-center justify-center shadow-lg">
+                        <span class="text-lg">🛑</span>
+                        <span class="text-[9px] font-extrabold">FRENO</span>
+                    </button>
+                    <button id="btnGas" class="touch-btn w-16 h-20 rounded-2xl bg-emerald-600/75 border-2 border-emerald-300/90 flex flex-col items-center justify-center shadow-lg">
+                        <span class="text-xl">⚡</span>
+                        <span class="text-[10px] font-extrabold">GAS</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- POPUP DIALOGO MISSIONE / SEGRETERIA IN-GAME -->
+    <div id="dialogueModal" class="fixed bottom-28 left-1/2 -translate-x-1/2 z-30 hidden w-[92%] max-w-md p-4 rounded-2xl neon-box bg-slate-950/95">
+        <div class="flex items-start gap-3">
+            <div id="dialogueAvatar" class="w-12 h-12 rounded-xl bg-gradient-to-tr from-pink-500 to-amber-400 flex items-center justify-center text-2xl shrink-0">📋</div>
+            <div class="flex-1">
+                <div class="flex justify-between items-center">
+                    <span id="dialogueSender" class="font-display font-bold text-xs text-pink-400 uppercase tracking-wider">SEGRETERIA DIDATTICA</span>
+                    <span class="text-[10px] text-cyan-400 font-bold">CIRCOLARE URGENTE</span>
+                </div>
+                <p id="dialogueText" class="text-xs sm:text-sm text-slate-200 mt-1 leading-relaxed">
+                    Professore, servono i registri firmati in Segreteria prima che suoni la campanella!
+                </p>
+                <div class="flex gap-2 mt-3">
+                    <button id="acceptMissionBtn" onclick="acceptCurrentOffer()" class="flex-1 py-2 px-3 rounded-xl vice-gradient font-bold text-xs text-white shadow">
+                        ACCETTA INCARICO
+                    </button>
+                    <button onclick="closeDialogue()" class="py-2 px-3 rounded-xl bg-white/10 text-xs font-semibold text-slate-300">
+                        RIMANDA
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- REGISTRO ELETTRONICO / SMARTPHONE IN-GAME -->
+    <div id="phoneModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div class="w-full max-w-sm rounded-[2rem] bg-slate-950 border-4 border-slate-800 shadow-[0_0_40px_rgba(255,42,133,0.4)] overflow-hidden flex flex-col max-h-[85vh]">
+            <!-- Notch Smartphone -->
+            <div class="bg-black px-5 py-2.5 flex justify-between items-center text-[11px] text-slate-400 border-b border-white/10">
+                <span class="font-display font-bold text-pink-400">REGISTRO LEONIDA</span>
+                <span id="phoneClock">08:15</span>
+                <span>WI-FI SCUOLA 🔋100%</span>
+            </div>
+
+            <!-- Contenuto App -->
+            <div class="p-4 overflow-y-auto space-y-4 flex-1">
+                
+                <!-- Sezione Radio -->
+                <div class="p-3 rounded-2xl bg-gradient-to-r from-indigo-950 to-purple-950 border border-purple-500/30">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-purple-300 mb-1">📻 Filodiffusione Campus</div>
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <div id="phoneRadioTitle" class="font-display font-bold text-sm text-white">RADIO RICREAZIONE (Synth)</div>
+                            <div class="text-[11px] text-purple-200">Audio generato dal vivo</div>
+                        </div>
+                        <button onclick="cycleRadioStation()" class="px-3 py-1.5 rounded-xl bg-pink-600 text-xs font-bold">CAMBIA</button>
+                    </div>
+                </div>
+
+                <!-- Sezione Missioni Scolastiche -->
+                <div>
+                    <div class="text-xs font-display font-bold uppercase text-cyan-300 mb-2">📚 Incarichi & Verifiche</div>
+                    <div class="space-y-2">
+                        <button onclick="startQuickMission('delivery')" class="w-full p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-left flex justify-between items-center">
+                            <div>
+                                <div class="font-bold text-xs text-white">📋 Consegna Registri Urgenti</div>
+                                <div class="text-[11px] text-slate-400">Dall'Aula Magna alla Segreteria</div>
+                            </div>
+                            <span class="text-xs font-display font-bold text-emerald-400">+800 PT</span>
+                        </button>
+                        <button onclick="startQuickMission('race')" class="w-full p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-left flex justify-between items-center">
+                            <div>
+                                <div class="font-bold text-xs text-white">📊 Sfida di Statistica & Logica</div>
+                                <div class="text-[11px] text-slate-400">Verifica nei 3 laboratori del campus</div>
+                            </div>
+                            <span class="text-xs font-display font-bold text-emerald-400">+1,200 PT</span>
+                        </button>
+                        <button onclick="startQuickMission('parking')" class="w-full p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-left flex justify-between items-center">
+                            <div>
+                                <div class="font-bold text-xs text-white">🅿️ Slalom Parcheggio Docenti</div>
+                                <div class="text-[11px] text-slate-400">Percorso cronometrato tra i padiglioni</div>
+                            </div>
+                            <span class="text-xs font-display font-bold text-emerald-400">+1,400 PT</span>
+                        </button>
+                        <button onclick="startQuickMission('escape')" class="w-full p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-left flex justify-between items-center">
+                            <div>
+                                <div class="font-bold text-xs text-white">📽️ Recupero Proiettore & Gessetti</div>
+                                <div class="text-[11px] text-slate-400">3 Note! Evita i bidelli ispettori</div>
+                            </div>
+                            <span class="text-xs font-display font-bold text-emerald-400">+2,000 PT</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Sezione Distributori & Servizi Campus -->
+                <div>
+                    <div class="text-xs font-display font-bold uppercase text-amber-300 mb-2">☕ Distributori & Segreteria</div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="buyUpgrade('armor')" class="p-2.5 rounded-xl bg-cyan-950/50 border border-cyan-500/30 text-left">
+                            <div class="text-base">☕</div>
+                            <div class="font-bold text-xs text-white mt-0.5">Doppio Espresso</div>
+                            <div class="text-[11px] text-emerald-400 font-bold">300 PT</div>
+                        </button>
+                        <button onclick="buyUpgrade('medkit')" class="p-2.5 rounded-xl bg-rose-950/50 border border-rose-500/30 text-left">
+                            <div class="text-base">🥐</div>
+                            <div class="font-bold text-xs text-white mt-0.5">Merenda Mensa</div>
+                            <div class="text-[11px] text-emerald-400 font-bold">250 PT</div>
+                        </button>
+                        <button onclick="buyUpgrade('spawnSport')" class="p-2.5 rounded-xl bg-pink-950/50 border border-pink-500/30 text-left">
+                            <div class="text-base">🚌</div>
+                            <div class="font-bold text-xs text-white mt-0.5">Chiama Auto/Bus</div>
+                            <div class="text-[11px] text-emerald-400 font-bold">500 PT</div>
+                        </button>
+                        <button onclick="buyUpgrade('clearWanted')" class="p-2.5 rounded-xl bg-amber-950/50 border border-amber-500/30 text-left">
+                            <div class="text-base">📝</div>
+                            <div class="font-bold text-xs text-white mt-0.5">Giustifica Note</div>
+                            <div class="text-[11px] text-emerald-400 font-bold">600 PT</div>
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Pulsante Home Smartphone -->
+            <div class="p-3 bg-black border-t border-white/10">
+                <button onclick="togglePhoneMenu()" class="w-full py-2.5 rounded-xl bg-white/15 font-display font-bold text-xs tracking-wider text-white">
+                    CHIUDI REGISTRO
+                </button>
+            </div>
+        </div>
+    </div>
+
+<script>
+/**
+ * ============================================================================
+ * LICEO LEONIDA: CAMPUS EDITION - MOTORE DI GIOCO OPEN-WORLD SCOLASTICO
+ * ============================================================================
+ */
+
+// --- 1. SISTEMA AUDIO PROCEDURALE (WEB AUDIO API) ---
+class LeonidaAudio {
+    constructor() {
+        this.ctx = null;
+        this.enabled = true;
+        this.radioIndex = 0;
+        this.stations = [
+            { name: 'RADIO RICREAZIONE', genre: 'Synth', tempo: 118, notes: [261.63, 329.63, 392.00, 523.25, 392.00, 329.63] },
+            { name: 'LO-FI STUDIO', genre: 'Chill', tempo: 88, notes: [174.61, 220.00, 261.63, 329.63, 261.63, 220.00] },
+            { name: 'CAMPUS BEATS', genre: 'Pop', tempo: 108, notes: [293.66, 369.99, 440.00, 369.99, 329.63, 293.66] },
+            { name: 'FILODIFFUSIONE OFF', genre: 'Off', tempo: 0, notes: [] }
+        ];
+        this.step = 0;
+        this.lastBeatTime = 0;
+        this.sirenTimer = 0;
+    }
+
+    init() {
+        if (!this.ctx) {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioContext();
+        }
+        if (this.ctx.state === 'suspended') {
+            this.ctx.resume();
+        }
+    }
+
+    playTone(freq, type, duration, vol = 0.08, slideFreq = null) {
+        if (!this.enabled || !this.ctx) return;
+        try {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+            if (slideFreq) {
+                osc.frequency.exponentialRampToValueAtTime(slideFreq, this.ctx.currentTime + duration);
+            }
+            gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start();
+            osc.stop(this.ctx.currentTime + duration);
+        } catch (e) {}
+    }
+
+    playSchoolBell() {
+        this.init();
+        for (let i = 0; i < 4; i++) {
+            setTimeout(() => {
+                this.playTone(880, 'triangle', 0.12, 0.12);
+                this.playTone(1318.5, 'sine', 0.12, 0.08);
+            }, i * 130);
+        }
+    }
+
+    playHorn(isInspector = false) {
+        this.init();
+        if (isInspector) {
+            // Fischietto bidello / sirena golf-cart
+            this.playTone(1450, 'sine', 0.15, 0.09, 1750);
+            setTimeout(() => this.playTone(1750, 'sine', 0.2, 0.09, 1400), 160);
+        } else {
+            this.playTone(340, 'triangle', 0.25, 0.1);
+            this.playTone(425, 'triangle', 0.25, 0.08);
+        }
+    }
+
+    playPickup() {
+        this.init();
+        this.playTone(587.33, 'sine', 0.1, 0.1);
+        setTimeout(() => this.playTone(880, 'sine', 0.18, 0.1), 80);
+    }
+
+    playCrash(intensity = 1) {
+        this.init();
+        const vol = Math.min(0.18, 0.05 * intensity);
+        this.playTone(110, 'sawtooth', 0.22, vol, 35);
+    }
+
+    playDoor() {
+        this.init();
+        this.playTone(180, 'square', 0.07, 0.06, 90);
+    }
+
+    updateMusic(dt, inVehicle, wantedLevel) {
+        if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+
+        // Segnale acustico sorveglianza bidelli se ci sono note disciplinari
+        if (wantedLevel > 0) {
+            this.sirenTimer += dt;
+            if (this.sirenTimer > 0.85) {
+                this.sirenTimer = 0;
+                this.playTone(980, 'sine', 0.18, 0.025, 1180);
+            }
+        }
+
+        const station = this.stations[this.radioIndex];
+        if (station.tempo === 0) return;
+
+        const beatInterval = 60 / station.tempo / 2;
+        this.lastBeatTime += dt;
+        if (this.lastBeatTime >= beatInterval) {
+            this.lastBeatTime = 0;
+            const vol = inVehicle ? 0.045 : 0.012;
+            const note = station.notes[this.step % station.notes.length];
+            
+            if (this.step % 2 === 0) {
+                this.playTone(note / 2, 'triangle', beatInterval * 0.9, vol * 1.2);
+            }
+            this.playTone(note, station.genre === 'Synth' ? 'sawtooth' : 'sine', beatInterval * 0.7, vol * 0.65);
+            
+            if (this.step % 4 === 0) {
+                this.playTone(95, 'sine', 0.12, vol * 1.6, 32);
+            }
+            this.step++;
+        }
+    }
+}
+
+const audio = new LeonidaAudio();
+
+// --- 2. CONFIGURAZIONE CAMPUS & STATO GLOBALE ---
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+const WORLD_WIDTH = 4200;
+const WORLD_HEIGHT = 4200;
+
+const gameState = {
+    started: false,
+    character: 'grosso', // 'grosso' (+15% Analisi Logica) | 'guarino' (+15% Maneggevolezza Statistica)
+    timeOfDay: 8.25, // 08:15 Ingresso a scuola!
+    lastBellHour: 8,
+    money: 2500, // Crediti Scolastici
+    reputation: 10, // Media Voti
+    wantedLevel: 0, // Note Disciplinari (0 - 5)
+    wantedTimer: 0,
+    policeSightTimer: 0,
+    activeMission: null,
+    pendingOffer: null,
+    phoneOpen: false,
+    camera: { x: 2100, y: 2100, zoom: 1 }
+};
+
+const input = {
+    moveX: 0,
+    moveY: 0,
+    sprint: false,
+    gas: false,
+    brake: false,
+    drift: false,
+    action: false
+};
+
+let player = null;
+let vehicles = [];
+let pedestrians = [];
+let pickups = [];
+let particles = [];
+let tireMarks = [];
+let buildings = [];
+let trees = [];
+let benches = [];
+let parkingSpots = [];
+let bikeRacks = [];
+let missionMarkers = [];
+let payNSprays = [];
+
+// --- 3. GENERAZIONE MAPPA CAMPUS SCOLASTICO "LICEO LEONIDA" ---
+function initWorld() {
+    buildings = [];
+    trees = [];
+    benches = [];
+    parkingSpots = [];
+    bikeRacks = [];
+    vehicles = [];
+    pedestrians = [];
+    pickups = [];
+    missionMarkers = [];
+    payNSprays = [];
+
+    // Viali del Campus (Griglia perimetrale e interna)
+    // X: 650 (Viale Ovest Lab), 1350 (Corso Studenti), 2050 (Viale Centrale), 2750 (Viale Palestra), 3450 (Viale Parcheggio)
+    // Y: 650 (Viale Nord), 1350 (Viale Aule), 2050 (Viale Ricreazione), 2750 (Viale Sportivo), 3450 (Viale Sud)
+    const roadX = [650, 1350, 2050, 2750, 3450];
+    const roadY = [650, 1350, 2050, 2750, 3450];
+
+    // Mappa dei padiglioni del Campus (4x4 macro-aree tra i viali)
+    // (0,0): Biblioteca Centrale         | (1,0): Segreteria & Presidenza | (2,0): Aula Magna             | (3,0): Bidelleria & Manutenzione
+    // (0,1): Lab Informatica & Statistica| (1,1): Edificio Aule Ala Nord  | (2,1): Edificio Aule Ala Est  | (3,1): Parcheggio Docenti (Aperto)
+    // (0,2): Mensa & Bar Scolastico      | (1,2): Cortile Ricreazione     | (2,2): Edificio Aule Ala Sud  | (3,2): Parcheggio Studenti & Bus (Aperto)
+    // (0,3): Giardino Botanico (Aperto)  | (1,3): Campo da Basket (Aperto)| (2,3): Campo da Calcetto (Ap.)| (3,3): Palestra Coperta & Spogliatoi
+
+    const padiglioni = {
+        '0,0': { label: 'BIBLIOTECA', color: '#272945', roof: '#36395e', neon: '#00f0ff', skylight: true },
+        '1,0': { label: 'SEGRETERIA', color: '#3b2142', roof: '#4e2c57', neon: '#ff2a85', skylight: false },
+        '2,0': { label: 'AULA MAGNA', color: '#292547', roof: '#393363', neon: '#ffb800', skylight: true },
+        '3,0': { label: 'MAGAZZINO', color: '#24303c', roof: '#324252', neon: '#00ff9d', skylight: false },
+
+        '0,1': { label: 'LAB STATISTICA', color: '#1e2f47', roof: '#294161', neon: '#00f0ff', skylight: true },
+        '1,1': { label: 'AULE - ALA A', color: '#2d2645', roof: '#3e355e', neon: '#ff2a85', skylight: true },
+        '2,1': { label: 'AULE - ALA B', color: '#2d2645', roof: '#3e355e', neon: '#b829ff', skylight: true },
+
+        '0,2': { label: 'MENSA & BAR', color: '#3d2838', roof: '#52364b', neon: '#ffb800', skylight: true },
+        '2,2': { label: 'AULE - ALA C', color: '#2d2645', roof: '#3e355e', neon: '#00f0ff', skylight: true },
+
+        '3,3': { label: 'PALESTRA', color: '#1f3644', roof: '#2b4b5e', neon: '#00ff9d', skylight: true }
+    };
+
+    for (let ix = 0; ix < roadX.length - 1; ix++) {
+        for (let iy = 0; iy < roadY.length - 1; iy++) {
+            const x1 = roadX[ix] + 75;
+            const y1 = roadY[iy] + 75;
+            const x2 = roadX[ix + 1] - 75;
+            const y2 = roadY[iy + 1] - 75;
+            const bw = x2 - x1;
+            const bh = y2 - y1;
+            const key = `${ix},${iy}`;
+
+            if (padiglioni[key]) {
+                const p = padiglioni[key];
+                buildings.push({
+                    x: x1 + 15,
+                    y: y1 + 15,
+                    w: bw - 30,
+                    h: bh - 30,
+                    color: p.color,
+                    roofColor: p.roof,
+                    neonColor: p.neon,
+                    label: p.label,
+                    skylight: p.skylight
+                });
+            } else if (key === '1,2') {
+                // Cortile Ricreazione: Alberi, panchine e distributori
+                for (let t = 0; t < 10; t++) {
+                    trees.push({
+                        x: x1 + 45 + (t % 5) * 110,
+                        y: y1 + 55 + Math.floor(t / 5) * 410,
+                        scale: 0.95 + Math.random() * 0.3
+                    });
+                }
+                for (let b = 0; b < 6; b++) {
+                    benches.push({
+                        x: x1 + 90 + (b % 3) * 170,
+                        y: y1 + 170 + Math.floor(b / 3) * 180
+                    });
+                }
+            } else if (key === '0,3') {
+                // Giardino Botanico / Parco Studio
+                for (let t = 0; t < 16; t++) {
+                    trees.push({
+                        x: x1 + 50 + Math.random() * (bw - 100),
+                        y: y1 + 50 + Math.random() * (bh - 100),
+                        scale: 0.9 + Math.random() * 0.45
+                    });
+                }
+            } else if (key === '3,1') {
+                // Parcheggio Docenti (Strisce Gialle)
+                for (let row = 0; row < 2; row++) {
+                    for (let col = 0; col < 6; col++) {
+                        parkingSpots.push({
+                            x: x1 + 45 + col * 78,
+                            y: y1 + 70 + row * 280,
+                            w: 58,
+                            h: 105,
+                            color: '#facc15',
+                            isBus: false
+                        });
+                    }
+                }
+            } else if (key === '3,2') {
+                // Parcheggio Studenti & Scuolabus (Strisce Bianche + Rastrelliere)
+                for (let col = 0; col < 5; col++) {
+                    parkingSpots.push({
+                        x: x1 + 45 + col * 92,
+                        y: y1 + 60,
+                        w: 72,
+                        h: 130,
+                        color: '#ffffff',
+                        isBus: true
+                    });
+                }
+                bikeRacks.push({ x: x1 + 70, y: y1 + 360, w: 180, h: 35 });
+                bikeRacks.push({ x: x1 + 290, y: y1 + 360, w: 180, h: 35 });
+            }
+        }
+    }
+
+    // Alberi perimetrali lungo i viali del campus
+    for (let pos = 550; pos <= 3550; pos += 240) {
+        trees.push({ x: 520, y: pos, scale: 1.0 });
+        trees.push({ x: 3580, y: pos, scale: 1.0 });
+        trees.push({ x: pos, y: 520, scale: 1.0 });
+        trees.push({ x: pos, y: 3580, scale: 1.0 });
+    }
+
+    // Bidelleria / Officina Manutenzione (Azzera Note Disciplinari & Ripara Mezzo)
+    payNSprays.push({ x: 3100, y: 1270, radius: 55, label: 'BIDELLERIA & PASS' });
+    payNSprays.push({ x: 1000, y: 2670, radius: 55, label: 'OFFICINA CAMPUS' });
+
+    // Marcatori Missioni Scolastiche
+    missionMarkers.push({
+        id: 'm1', x: 2050, y: 1270, type: 'delivery',
+        sender: 'SEGRETERIA • AULA MAGNA', avatar: '📋',
+        title: 'CONSEGNA REGISTRI URGENTI',
+        text: 'Professore! I registri firmati dell’Aula Magna devono arrivare subito in Segreteria prima della campanella!',
+        reward: 900, color: '#ff2a85'
+    });
+    missionMarkers.push({
+        id: 'm2', x: 1350, y: 1650, type: 'race',
+        sender: 'DIPARTIMENTO STATISTICA', avatar: '📊',
+        title: 'SFIDA DI STATISTICA & LOGICA',
+        text: 'Completa il percorso di verifica tra il Lab di Statistica, la Biblioteca e l’Ala C entro il tempo limite!',
+        reward: 1300, color: '#00f0ff'
+    });
+    missionMarkers.push({
+        id: 'm3', x: 2750, y: 1650, type: 'parking',
+        sender: 'COMITATO DOCENTI', avatar: '🅿️',
+        title: 'SLALOM PARCHEGGIO DOCENTI',
+        text: 'Dimostra la tua maneggevolezza tra i posti riservati del parcheggio docenti senza toccare i cordoli!',
+        reward: 1500, color: '#00ff9d'
+    });
+    missionMarkers.push({
+        id: 'm4', x: 3100, y: 650, type: 'escape',
+        sender: 'MAGAZZINO DIDATTICO', avatar: '📽️',
+        title: 'RECUPERO PROIETTORE & GESSETTI',
+        text: 'Hai preso l’ultimo proiettore 4K dal magazzino, ma i bidelli ispettori vogliono controllare il modulo! Seminali!',
+        reward: 2200, color: '#ffb800'
+    });
+
+    // Posizione iniziale Giocatore nel Cortile Centrale
+    player = {
+        x: 2050,
+        y: 2050,
+        vx: 0,
+        vy: 0,
+        angle: -Math.PI / 2,
+        radius: 14,
+        health: 100,
+        maxHealth: 100,
+        armor: 50,
+        maxArmor: 100,
+        inVehicle: null,
+        walkAnim: 0
+    };
+
+    // Veicoli a Tema Scolastico
+    const carPresets = [
+        { name: 'UTILITARIA PROF', type: 'sport', color: '#ff2a85', stripe: '#00f0ff', maxSpeed: 520, accel: 370, turn: 3.4, w: 26, h: 46 },
+        { name: 'BERLINA STATISTIC', type: 'sport', color: '#00d9ff', stripe: '#ffffff', maxSpeed: 510, accel: 360, turn: 3.4, w: 26, h: 48 },
+        { name: 'SCUOLABUS LEONIDA', type: 'bus', color: '#facc15', stripe: '#111827', maxSpeed: 420, accel: 260, turn: 2.4, w: 32, h: 66 },
+        { name: 'E-BIKE CAMPUS', type: 'bike', color: '#b829ff', stripe: '#00ff9d', maxSpeed: 470, accel: 410, turn: 4.2, w: 14, h: 32 },
+        { name: 'GOLF-CART BIDELLO', type: 'inspector', color: '#f8fafc', stripe: '#f97316', maxSpeed: 460, accel: 350, turn: 3.3, w: 24, h: 42 }
+    ];
+
+    // Veicoli pronti vicino al Cortile Centrale e nei Parcheggi
+    vehicles.push(createVehicle(carPresets[0], 2100, 1980, 0, false));
+    vehicles.push(createVehicle(carPresets[3], 1990, 2020, -Math.PI / 2, false));
+    vehicles.push(createVehicle(carPresets[2], 2920, 2240, Math.PI / 2, false)); // Scuolabus parcheggiato
+    vehicles.push(createVehicle(carPresets[1], 2940, 1520, Math.PI / 2, false)); // Auto Parcheggio Docenti
+
+    // Traffico interno al Campus (Auto docenti, E-bike, Scuolabus)
+    for (let i = 0; i < 20; i++) {
+        const isHoriz = i % 2 === 0;
+        const rx = roadX[Math.floor(Math.random() * roadX.length)];
+        const ry = roadY[Math.floor(Math.random() * roadY.length)];
+        const preset = carPresets[Math.floor(Math.random() * (carPresets.length - 1))];
+        const x = isHoriz ? 700 + Math.random() * 2700 : rx + (Math.random() > 0.5 ? 20 : -20);
+        const y = isHoriz ? ry + (Math.random() > 0.5 ? 20 : -20) : 700 + Math.random() * 2700;
+        const angle = isHoriz ? (Math.random() > 0.5 ? 0 : Math.PI) : (Math.random() > 0.5 ? Math.PI / 2 : -Math.PI / 2);
+        vehicles.push(createVehicle(preset, x, y, angle, true));
+    }
+
+    // Studenti e Colleghi Docenti che passeggiano nel campus
+    const studentColors = ['#ff5e7e', '#38bdf8', '#fbbf24', '#a78bfa', '#34d399', '#f472b6'];
+    for (let i = 0; i < 48; i++) {
+        const px = 620 + Math.random() * 2900;
+        const py = 620 + Math.random() * 2900;
+        if (!isPointInBuilding(px, py, 16)) {
+            pedestrians.push({
+                x: px,
+                y: py,
+                angle: Math.random() * Math.PI * 2,
+                speed: 45 + Math.random() * 25,
+                color: studentColors[i % studentColors.length],
+                hasBackpack: Math.random() > 0.25,
+                panicTimer: 0,
+                walkPhase: Math.random() * 10
+            });
+        }
+    }
+
+    // Oggetti Collezionabili Scolastici (Crediti, Merende, Caffè)
+    for (let i = 0; i < 32; i++) {
+        const types = ['cash', 'cash', 'health', 'armor'];
+        const t = types[i % types.length];
+        const px = 640 + Math.random() * 2850;
+        const py = 640 + Math.random() * 2850;
+        if (!isPointInBuilding(px, py, 20)) {
+            pickups.push({ x: px, y: py, type: t, bob: Math.random() * Math.PI * 2 });
+        }
+    }
+}
+
+function createVehicle(preset, x, y, angle, isAI) {
+    return {
+        ...preset,
+        x, y, angle,
+        speed: 0,
+        vx: 0,
+        vy: 0,
+        hp: 100,
+        maxHp: 100,
+        isAI: isAI,
+        aiTimer: Math.random() * 3,
+        sirenPhase: Math.random() * 10
+    };
+}
+
+// --- 4. CONTROLLO COLLISIONI ---
+function isPointInBuilding(x, y, margin = 0) {
+    for (let i = 0; i < buildings.length; i++) {
+        const b = buildings[i];
+        if (x + margin > b.x && x - margin < b.x + b.w &&
+            y + margin > b.y && y - margin < b.y + b.h) {
+            return b;
+        }
+    }
+    return null;
+}
+
+// --- 5. LOGICA DI AGGIORNAMENTO (GAME LOOP) ---
+function update(dt) {
+    if (!gameState.started) return;
+
+    // Ciclo Giorno/Notte scolastico con campanella ogni ora esatta
+    const prevHour = Math.floor(gameState.timeOfDay);
+    gameState.timeOfDay = (gameState.timeOfDay + dt * 0.045) % 24;
+    const currHour = Math.floor(gameState.timeOfDay);
+    if (currHour !== prevHour && (currHour === 8 || currHour === 11 || currHour === 13 || currHour === 17)) {
+        audio.playSchoolBell();
+        showToast(`🔔 DRIIIIN! Sono le ${currHour.toString().padStart(2, '0')}:00 al Liceo Leonida!`);
+    }
+    updateClockUI();
+
+    audio.updateMusic(dt, !!player.inVehicle, gameState.wantedLevel);
+
+    if (player.inVehicle) {
+        updatePlayerInVehicle(dt);
+    } else {
+        updatePlayerOnFoot(dt);
+    }
+
+    updateVehicles(dt);
+    updatePedestrians(dt);
+    updatePickupsAndZones(dt);
+    updateWantedSystem(dt);
+    updateMission(dt);
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+        if (p.life <= 0) particles.splice(i, 1);
+    }
+    if (tireMarks.length > 260) {
+        tireMarks.splice(0, tireMarks.length - 260);
+    }
+
+    const targetX = player.inVehicle ? player.inVehicle.x + Math.cos(player.inVehicle.angle) * (player.inVehicle.speed * 0.22) : player.x;
+    const targetY = player.inVehicle ? player.inVehicle.y + Math.sin(player.inVehicle.angle) * (player.inVehicle.speed * 0.22) : player.y;
+    gameState.camera.x += (targetX - gameState.camera.x) * Math.min(1, dt * 7);
+    gameState.camera.y += (targetY - gameState.camera.y) * Math.min(1, dt * 7);
+
+    updateDistrictBadge();
+}
+
+function updatePlayerOnFoot(dt) {
+    const baseSpeed = input.sprint ? 235 : 145;
+    let mx = input.moveX;
+    let my = input.moveY;
+    const mag = Math.hypot(mx, my);
+
+    if (mag > 0.08) {
+        if (mag > 1) { mx /= mag; my /= mag; }
+        player.angle = Math.atan2(my, mx);
+        const nx = player.x + mx * baseSpeed * dt;
+        const ny = player.y + my * baseSpeed * dt;
+
+        // Recinzione perimetrale del Campus (420 - 3780)
+        if (!isPointInBuilding(nx, player.y, player.radius) && nx > 430 && nx < 3770) {
+            player.x = nx;
+        }
+        if (!isPointInBuilding(player.x, ny, player.radius) && ny > 430 && ny < 3770) {
+            player.y = ny;
+        }
+        player.walkAnim += dt * (input.sprint ? 14 : 9);
+    }
+}
+
+function updatePlayerInVehicle(dt) {
+    const v = player.inVehicle;
+    v.isAI = false;
+
+    // Bonus Prof. Guarino: +15% Maneggevolezza Statistica (sterzata più precisa e grip superiore)
+    const guarinoHandlingBonus = gameState.character === 'guarino' ? 1.15 : 1.0;
+
+    let throttle = 0;
+    if (input.gas) throttle += 1;
+    if (input.brake) throttle -= 1;
+
+    if (!input.gas && !input.brake && Math.hypot(input.moveX, input.moveY) > 0.15) {
+        const desiredAngle = Math.atan2(input.moveY, input.moveX);
+        let diff = normalizeAngle(desiredAngle - v.angle);
+        v.angle += Math.sign(diff) * Math.min(Math.abs(diff), v.turn * guarinoHandlingBonus * dt * 1.15);
+        throttle = Math.min(1, Math.hypot(input.moveX, input.moveY));
+    } else if (Math.abs(input.moveX) > 0.1) {
+        const speedFactor = Math.min(1, Math.abs(v.speed) / 85);
+        const reverseDir = v.speed >= -5 ? 1 : -1;
+        const driftBoost = input.drift ? 1.38 : 1.0;
+        v.angle += input.moveX * v.turn * guarinoHandlingBonus * driftBoost * speedFactor * reverseDir * dt;
+    }
+
+    if (throttle > 0) {
+        v.speed += v.accel * throttle * dt;
+    } else if (throttle < 0) {
+        v.speed += v.accel * 1.2 * throttle * dt;
+    } else {
+        v.speed *= Math.pow(0.25, dt);
+    }
+
+    const maxRev = -v.maxSpeed * 0.4;
+    v.speed = Math.max(maxRev, Math.min(v.maxSpeed, v.speed));
+
+    const grip = (input.drift ? 2.2 : 7.5) * guarinoHandlingBonus;
+    const targetVx = Math.cos(v.angle) * v.speed;
+    const targetVy = Math.sin(v.angle) * v.speed;
+    v.vx += (targetVx - v.vx) * Math.min(1, grip * dt);
+    v.vy += (targetVy - v.vy) * Math.min(1, grip * dt);
+
+    const slipAngle = Math.abs(normalizeAngle(Math.atan2(v.vy, v.vx) - v.angle));
+    if (Math.abs(v.speed) > 160 && (input.drift || slipAngle > 0.35)) {
+        tireMarks.push({ x: v.x - Math.cos(v.angle) * 16, y: v.y - Math.sin(v.angle) * 16, alpha: 0.45 });
+        if (Math.random() > 0.4) {
+            particles.push({
+                x: v.x - Math.cos(v.angle) * 20,
+                y: v.y - Math.sin(v.angle) * 20,
+                vx: (Math.random() - 0.5) * 30,
+                vy: (Math.random() - 0.5) * 30,
+                size: 6 + Math.random() * 6,
+                color: 'rgba(220, 220, 235, 0.35)',
+                life: 0.45
+            });
+        }
+    }
+
+    // Limite di velocità nei cortili scolastici davanti ai bidelli ispettori
+    if (Math.abs(v.speed) > 415 && gameState.wantedLevel === 0) {
+        for (let other of vehicles) {
+            if (other.type === 'inspector' && Math.hypot(other.x - v.x, other.y - v.y) < 270) {
+                addWantedLevel(1);
+                showToast('📋 CORSA NEI CORRIDOI ESTERNI! +1 Nota Disciplinare!');
+                break;
+            }
+        }
+    }
+
+    player.x = v.x;
+    player.y = v.y;
+    player.angle = v.angle;
+
+    document.getElementById('speedHud').textContent = Math.round(Math.abs(v.speed) * 0.35);
+    document.getElementById('vehicleHpHud').style.width = `${Math.max(0, v.hp)}%`;
+}
+
+function updateVehicles(dt) {
+    for (let i = 0; i < vehicles.length; i++) {
+        const v = vehicles[i];
+        v.sirenPhase += dt * 10;
+
+        if (v !== player.inVehicle) {
+            if (v.type === 'inspector' && gameState.wantedLevel > 0) {
+                // IA INSEGUIMENTO BIDELLI ISPETTORI SU GOLF-CART
+                const dx = player.x - v.x;
+                const dy = player.y - v.y;
+                const dist = Math.hypot(dx, dy);
+                const desired = Math.atan2(dy, dx);
+                let diff = normalizeAngle(desired - v.angle);
+                v.angle += Math.sign(diff) * Math.min(Math.abs(diff), 3.1 * dt);
+                const chaseSpeed = 320 + gameState.wantedLevel * 36;
+                v.speed += (chaseSpeed - v.speed) * dt * 2.5;
+                v.vx = Math.cos(v.angle) * v.speed;
+                v.vy = Math.sin(v.angle) * v.speed;
+
+                if (dist < 420) {
+                    gameState.policeSightTimer = 6.0;
+                }
+            } else if (v.isAI) {
+                v.aiTimer -= dt;
+                if (v.aiTimer <= 0) {
+                    v.aiTimer = 2.5 + Math.random() * 3;
+                    if (Math.random() > 0.65) {
+                        v.angle += (Math.random() > 0.5 ? 1 : -1) * (Math.PI / 2);
+                    }
+                }
+                let blocked = false;
+                const lookX = v.x + Math.cos(v.angle) * 75;
+                const lookY = v.y + Math.sin(v.angle) * 75;
+                if (Math.hypot(lookX - player.x, lookY - player.y) < 65 || isPointInBuilding(lookX, lookY, 22)) {
+                    blocked = true;
+                }
+                const targetSpd = blocked ? 0 : 145;
+                v.speed += (targetSpd - v.speed) * dt * 3;
+                v.vx = Math.cos(v.angle) * v.speed;
+                v.vy = Math.sin(v.angle) * v.speed;
+            } else {
+                v.vx *= 0.85;
+                v.vy *= 0.85;
+                v.speed *= 0.85;
+            }
+        }
+
+        const nx = v.x + v.vx * dt;
+        const ny = v.y + v.vy * dt;
+
+        if (!isPointInBuilding(nx, v.y, 18) && nx > 440 && nx < 3760) {
+            v.x = nx;
+        } else {
+            v.vx = -v.vx * 0.35;
+            v.speed = -v.speed * 0.35;
+            if (v === player.inVehicle) audio.playCrash(0.6);
+            if (v.isAI) v.angle += Math.PI / 2;
+        }
+
+        if (!isPointInBuilding(v.x, ny, 18) && ny > 440 && ny < 3760) {
+            v.y = ny;
+        } else {
+            v.vy = -v.vy * 0.35;
+            v.speed = -v.speed * 0.35;
+            if (v === player.inVehicle) audio.playCrash(0.6);
+            if (v.isAI) v.angle += Math.PI / 2;
+        }
+
+        for (let j = i + 1; j < vehicles.length; j++) {
+            const other = vehicles[j];
+            const dx = other.x - v.x;
+            const dy = other.y - v.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < 36 && dist > 0.1) {
+                const overlap = 36 - dist;
+                const nxDir = dx / dist;
+                const nyDir = dy / dist;
+                v.x -= nxDir * overlap * 0.5;
+                v.y -= nyDir * overlap * 0.5;
+                other.x += nxDir * overlap * 0.5;
+                other.y += nyDir * overlap * 0.5;
+
+                const relSpeed = Math.hypot(v.vx - other.vx, v.vy - other.vy);
+                if (relSpeed > 140 && (v === player.inVehicle || other === player.inVehicle)) {
+                    audio.playCrash(relSpeed / 250);
+                    spawnSparks((v.x + other.x) / 2, (v.y + other.y) / 2);
+                    if (other.type === 'inspector' || v.type === 'inspector') {
+                        addWantedLevel(1);
+                    }
+                }
+            }
+        }
+    }
+}
+
+function updatePedestrians(dt) {
+    for (let i = 0; i < pedestrians.length; i++) {
+        const p = pedestrians[i];
+        p.walkPhase += dt * 8;
+
+        const distToPlayer = Math.hypot(p.x - player.x, p.y - player.y);
+        if (player.inVehicle && Math.abs(player.inVehicle.speed) > 150 && distToPlayer < 140) {
+            p.angle = Math.atan2(p.y - player.y, p.x - player.x);
+            p.panicTimer = 2.0;
+        }
+
+        const spd = p.panicTimer > 0 ? p.speed * 2.1 : p.speed;
+        if (p.panicTimer > 0) p.panicTimer -= dt;
+
+        const nx = p.x + Math.cos(p.angle) * spd * dt;
+        const ny = p.y + Math.sin(p.angle) * spd * dt;
+
+        if (!isPointInBuilding(nx, ny, 10) && nx > 450 && nx < 3750 && ny > 450 && ny < 3750) {
+            p.x = nx;
+            p.y = ny;
+        } else {
+            p.angle += Math.PI * (0.5 + Math.random());
+        }
+
+        if (player.inVehicle && Math.abs(player.inVehicle.speed) > 110 && distToPlayer < 26) {
+            p.x += Math.cos(player.inVehicle.angle) * 35;
+            p.y += Math.sin(player.inVehicle.angle) * 35;
+            p.panicTimer = 4;
+            addWantedLevel(1);
+            showToast('⚠️ Attenzione agli studenti nel cortile! +1 Nota');
+        }
+    }
+}
+
+function updatePickupsAndZones(dt) {
+    for (let i = pickups.length - 1; i >= 0; i--) {
+        const item = pickups[i];
+        item.bob += dt * 4;
+        if (Math.hypot(item.x - player.x, item.y - player.y) < 34) {
+            audio.playPickup();
+            if (item.type === 'cash') {
+                const bonus = gameState.character === 'grosso' ? 1.15 : 1.0;
+                const amount = Math.round((150 + Math.floor(Math.random() * 200)) * bonus);
+                gameState.money += amount;
+                showToast(`📘 Appunti di Logica raccolti: +${amount} PT`);
+            } else if (item.type === 'health') {
+                player.health = Math.min(player.maxHealth, player.health + 40);
+                showToast('🥐 Merenda Mensa: Energia ripristinata (+40)');
+            } else if (item.type === 'armor') {
+                player.armor = Math.min(player.maxArmor, player.armor + 50);
+                showToast('☕ Espresso doppio: Carica Caffè (+50)');
+            }
+            updateStatsHUD();
+            pickups.splice(i, 1);
+        }
+    }
+
+    // Bidelleria & Officina Campus (Giustifica Note e ripara veicolo)
+    if (player.inVehicle) {
+        for (let shop of payNSprays) {
+            if (Math.hypot(player.x - shop.x, player.y - shop.y) < shop.radius && Math.abs(player.inVehicle.speed) < 60) {
+                if (gameState.wantedLevel > 0 || player.inVehicle.hp < 100) {
+                    const colors = ['#ff2a85', '#00f0ff', '#ffb800', '#a855f7', '#10b981'];
+                    player.inVehicle.color = colors[Math.floor(Math.random() * colors.length)];
+                    player.inVehicle.hp = 100;
+                    gameState.wantedLevel = 0;
+                    updateWantedHUD();
+                    audio.playPickup();
+                    showToast(`📝 ${shop.label}: Permesso timbrato e Note Disciplinari azzerate!`);
+                }
+            }
+        }
+    }
+
+    if (!gameState.activeMission && !gameState.pendingOffer) {
+        for (let m of missionMarkers) {
+            if (Math.hypot(player.x - m.x, player.y - m.y) < 42) {
+                openMissionOffer(m);
+                break;
+            }
+        }
+    }
+}
+
+function updateWantedSystem(dt) {
+    if (gameState.wantedLevel <= 0) return;
+
+    const activeInspectors = vehicles.filter(v => v.type === 'inspector').length;
+    if (activeInspectors < gameState.wantedLevel + 1) {
+        const spawnAngle = Math.random() * Math.PI * 2;
+        const sx = Math.max(500, Math.min(3700, player.x + Math.cos(spawnAngle) * 760));
+        const sy = Math.max(500, Math.min(3700, player.y + Math.sin(spawnAngle) * 760));
+        if (!isPointInBuilding(sx, sy, 25)) {
+            vehicles.push(createVehicle({
+                name: 'GOLF-CART BIDELLO', type: 'inspector', color: '#f8fafc', stripe: '#f97316',
+                maxSpeed: 460, accel: 350, turn: 3.3, w: 24, h: 42
+            }, sx, sy, spawnAngle + Math.PI, true));
+        }
+    }
+
+    // Bonus Prof.ssa Grosso: +15% Analisi Logica giustifica le note disciplinari più rapidamente
+    const grossoLogicFactor = gameState.character === 'grosso' ? 1.15 : 1.0;
+
+    if (gameState.policeSightTimer > 0) {
+        gameState.policeSightTimer -= dt * grossoLogicFactor;
+    } else {
+        gameState.wantedTimer += dt * grossoLogicFactor;
+        if (gameState.wantedTimer > 7.5) {
+            gameState.wantedTimer = 0;
+            gameState.wantedLevel = Math.max(0, gameState.wantedLevel - 1);
+            updateWantedHUD();
+            if (gameState.wantedLevel === 0) {
+                showToast('✅ Hai seminato i bidelli ispettori!');
+            }
+        }
+    }
+}
+
+function updateMission(dt) {
+    const m = gameState.activeMission;
+    if (!m) return;
+
+    m.timer -= dt;
+    document.getElementById('missionTimerHud').textContent = formatSeconds(Math.max(0, m.timer));
+
+    if (m.timer <= 0) {
+        showToast('❌ È suonata la campanella! Incarico scaduto.');
+        endMission(false);
+        return;
+    }
+
+    if (m.type === 'delivery' || m.type === 'race' || m.type === 'parking') {
+        const target = m.checkpoints[m.currentStep];
+        if (Math.hypot(player.x - target.x, player.y - target.y) < 55) {
+            audio.playPickup();
+            m.currentStep++;
+            if (m.currentStep >= m.checkpoints.length) {
+                endMission(true);
+            } else {
+                showToast(`📍 Tappa ${m.currentStep}/${m.checkpoints.length} completata!`);
+            }
+        }
+    } else if (m.type === 'escape') {
+        if (gameState.wantedLevel === 0) {
+            endMission(true);
+        }
+    }
+}
+
+// --- 6. RENDERING GRAFICO DEL CAMPUS SCOLASTICO ---
+function render() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    const camX = gameState.camera.x - canvas.width / 2;
+    const camY = gameState.camera.y - canvas.height / 2;
+
+    ctx.save();
+    ctx.translate(-camX, -camY);
+
+    // 1. TERRENO BASE DEL CAMPUS (Prati verdi, Cortili lastricati, Campi sportivi e Parcheggi)
+    drawCampusGround();
+
+    // 2. VIALI SCOLASTICI & STRISCE PEDONALI
+    drawRoads();
+
+    // 3. BIDELLERIA & MARCATORI MISSIONI SCOLASTICHE
+    drawZonesAndMarkers();
+
+    // 4. SEGNI PNEUMATICI
+    for (let tm of tireMarks) {
+        ctx.fillStyle = `rgba(15, 15, 20, ${tm.alpha})`;
+        ctx.fillRect(tm.x - 3, tm.y - 3, 6, 6);
+    }
+
+    // 5. OGGETTI COLLEZIONABILI
+    drawPickups();
+
+    // 6. STUDENTI E PERSONALE
+    drawPedestrians();
+
+    // 7. VEICOLI (Scuolabus, Auto Docenti, E-Bike, Golf-Cart Bidelli)
+    drawVehicles();
+
+    // 8. GIOCATORE A PIEDI (Prof.ssa Grosso / Prof. Guarino)
+    if (!player.inVehicle) {
+        drawPlayerOnFoot();
+    }
+
+    // 9. PADIGLIONI SCOLASTICI 2.5D CON INSEGNE
+    drawBuildings(camX, camY);
+
+    // 10. ALBERI DEL CAMPUS
+    drawTrees();
+
+    // 11. PARTICELLE
+    for (let p of particles) {
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    ctx.restore();
+
+    // 12. ILLUMINAZIONE CICLO GIORNO / SERA
+    drawDayNightOverlay();
+
+    // 13. MINIMAPPA RADAR DEL CAMPUS
+    drawMinimap();
+}
+
+function drawCampusGround() {
+    // Sfondo esterno verde prato
+    ctx.fillStyle = '#0f291e';
+    ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+
+    // Area Recintata del Campus (420 -> 3780)
+    ctx.fillStyle = '#193b2c';
+    ctx.fillRect(420, 420, 3360, 3360);
+
+    // Muro di cinta del Liceo Leonida
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 14;
+    ctx.strokeRect(420, 420, 3360, 3360);
+
+    // Cortile Ricreazione lastricato (blocco 1,2: x 1425..1975, y 2125..2675)
+    ctx.fillStyle = '#2b3040';
+    ctx.fillRect(1425, 2125, 550, 550);
+    // Panchine nel cortile
+    ctx.fillStyle = '#d97706';
+    benches.forEach(b => ctx.fillRect(b.x - 18, b.y - 7, 36, 14));
+
+    // Parcheggio Docenti asfaltato (blocco 3,1: x 2825..3375, y 1425..1975)
+    ctx.fillStyle = '#1e222d';
+    ctx.fillRect(2825, 1425, 550, 550);
+
+    // Parcheggio Studenti & Scuolabus asfaltato (blocco 3,2: x 2825..3375, y 2125..2675)
+    ctx.fillStyle = '#1e222d';
+    ctx.fillRect(2825, 2125, 550, 550);
+
+    // Disegna stalli parcheggio
+    parkingSpots.forEach(spot => {
+        ctx.strokeStyle = spot.color;
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(spot.x, spot.y, spot.w, spot.h);
+    });
+
+    // Rastrelliere bici/scooter
+    bikeRacks.forEach(rack => {
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(rack.x, rack.y, rack.w, rack.h);
+        ctx.strokeStyle = '#00f0ff';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(rack.x, rack.y, rack.w, rack.h);
+    });
+
+    // Campo da Basket Esterno (blocco 1,3: x 1425..1975, y 2825..3375)
+    drawBasketballCourt(1475, 2900, 450, 260);
+
+    // Campo da Calcetto Esterno (blocco 2,3: x 2125..2675, y 2825..3375)
+    drawSoccerField(2165, 2890, 470, 280);
+}
+
+function drawBasketballCourt(x, y, w, h) {
+    ctx.fillStyle = '#c2410c';
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(x, y, w, h);
+    // Linea metà campo e cerchio centrale
+    ctx.beginPath();
+    ctx.moveTo(x + w / 2, y);
+    ctx.lineTo(x + w / 2, y + h);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x + w / 2, y + h / 2, 36, 0, Math.PI * 2);
+    ctx.stroke();
+    // Aree dei canestri
+    ctx.strokeRect(x, y + h / 2 - 55, 75, 110);
+    ctx.strokeRect(x + w - 75, y + h / 2 - 55, 75, 110);
+}
+
+function drawSoccerField(x, y, w, h) {
+    ctx.fillStyle = '#15803d';
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(x, y, w, h);
+    ctx.beginPath();
+    ctx.moveTo(x + w / 2, y);
+    ctx.lineTo(x + w / 2, y + h);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x + w / 2, y + h / 2, 42, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeRect(x, y + h / 2 - 65, 65, 130);
+    ctx.strokeRect(x + w - 65, y + h / 2 - 65, 65, 130);
+}
+
+function drawRoads() {
+    const roadX = [650, 1350, 2050, 2750, 3450];
+    const roadY = [650, 1350, 2050, 2750, 3450];
+    const roadW = 115;
+
+    // Marciapiedi pedonali del campus
+    ctx.fillStyle = '#475569';
+    roadX.forEach(x => ctx.fillRect(x - roadW / 2 - 14, 575, roadW + 28, 2950));
+    roadY.forEach(y => ctx.fillRect(575, y - roadW / 2 - 14, 2950, roadW + 28));
+
+    // Asfalto viali interni
+    ctx.fillStyle = '#181b26';
+    roadX.forEach(x => ctx.fillRect(x - roadW / 2, 589, roadW, 2922));
+    roadY.forEach(y => ctx.fillRect(589, y - roadW / 2, 2922, roadW));
+
+    // Strisce centrali e attraversamenti pedonali
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([20, 22]);
+
+    roadX.forEach(x => {
+        ctx.beginPath();
+        ctx.moveTo(x, 610);
+        ctx.lineTo(x, 3490);
+        ctx.stroke();
+    });
+    roadY.forEach(y => {
+        ctx.beginPath();
+        ctx.moveTo(610, y);
+        ctx.lineTo(3490, y);
+        ctx.stroke();
+    });
+    ctx.setLineDash([]);
+}
+
+function drawZonesAndMarkers() {
+    const pulse = Math.sin(Date.now() * 0.006) * 6;
+
+    // Bidelleria & Officina Campus
+    payNSprays.forEach(s => {
+        ctx.strokeStyle = '#00f0ff';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.radius + pulse * 0.5, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(0, 240, 255, 0.16)';
+        ctx.fill();
+
+        ctx.fillStyle = '#00f0ff';
+        ctx.font = 'bold 10px Orbitron';
+        ctx.textAlign = 'center';
+        ctx.fillText(s.label, s.x, s.y + 4);
+    });
+
+    if (!gameState.activeMission) {
+        missionMarkers.forEach(m => {
+            ctx.strokeStyle = m.color;
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(m.x, m.y, 26 + pulse, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.fillStyle = m.color;
+            ctx.beginPath();
+            ctx.arc(m.x, m.y, 12, 0, Math.PI * 2);
+            ctx.fill();
+        });
+    } else {
+        const m = gameState.activeMission;
+        if (m.checkpoints && m.checkpoints[m.currentStep]) {
+            const cp = m.checkpoints[m.currentStep];
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.arc(cp.x, cp.y, 38 + pulse, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.fillStyle = 'rgba(251, 191, 36, 0.25)';
+            ctx.fill();
+        }
+    }
+}
+
+function drawPickups() {
+    pickups.forEach(item => {
+        const yOff = Math.sin(item.bob) * 4;
+        ctx.save();
+        ctx.translate(item.x, item.y + yOff);
+        ctx.shadowBlur = 12;
+        if (item.type === 'cash') {
+            // Quaderno / Appunti Crediti
+            ctx.shadowColor = '#10b981';
+            ctx.fillStyle = '#10b981';
+            ctx.fillRect(-9, -7, 18, 14);
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 9px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('PT', 0, 3);
+        } else if (item.type === 'health') {
+            ctx.shadowColor = '#f43f5e';
+            ctx.fillStyle = '#f43f5e';
+            ctx.beginPath(); ctx.arc(0, 0, 9, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(-5, -1.5, 10, 3);
+            ctx.fillRect(-1.5, -5, 3, 10);
+        } else {
+            ctx.shadowColor = '#fbbf24';
+            ctx.fillStyle = '#fbbf24';
+            ctx.beginPath(); ctx.arc(0, 0, 9, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+    });
+}
+
+function drawPedestrians() {
+    pedestrians.forEach(p => {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.angle);
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.beginPath(); ctx.arc(2, 3, 9, 0, Math.PI * 2); ctx.fill();
+        // Zaino studente
+        if (p.hasBackpack) {
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(-9, -5, 5, 10);
+        }
+        ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath(); ctx.arc(2, 0, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+    });
+}
+
+function drawPlayerOnFoot() {
+    ctx.save();
+    ctx.translate(player.x, player.y);
+    ctx.rotate(player.angle);
+
+    // Anello indicatore docente
+    ctx.strokeStyle = gameState.character === 'grosso' ? '#ff2a85' : '#00f0ff';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, 18, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Registro / Cartellina in mano
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(4, 6, 8, 6);
+
+    // Abito Docente (Prof.ssa Grosso = Magenta/Viola, Prof. Guarino = Ciano/Blu)
+    ctx.fillStyle = gameState.character === 'grosso' ? '#db2777' : '#0284c7';
+    ctx.beginPath();
+    ctx.arc(0, 0, 10, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Testa
+    ctx.fillStyle = '#fde68a';
+    ctx.beginPath();
+    ctx.arc(3, 0, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+}
+
+function drawVehicles() {
+    const isNight = gameState.timeOfDay > 19 || gameState.timeOfDay < 6.5;
+
+    vehicles.forEach(v => {
+        ctx.save();
+        ctx.translate(v.x, v.y);
+        ctx.rotate(v.angle);
+
+        if (isNight || v === player.inVehicle) {
+            const grad = ctx.createLinearGradient(20, 0, 150, 0);
+            grad.addColorStop(0, 'rgba(255, 250, 210, 0.45)');
+            grad.addColorStop(1, 'rgba(255, 250, 210, 0)');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.moveTo(20, -9);
+            ctx.lineTo(150, -38);
+            ctx.lineTo(150, 38);
+            ctx.lineTo(20, 9);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+        ctx.fillRect(-v.h / 2 + 4, -v.w / 2 + 5, v.h, v.w);
+
+        ctx.fillStyle = v.color;
+        ctx.beginPath();
+        ctx.roundRect(-v.h / 2, -v.w / 2, v.h, v.w, 6);
+        ctx.fill();
+
+        ctx.fillStyle = v.stripe;
+        ctx.fillRect(-v.h / 2 + 4, -3, v.h - 8, 6);
+
+        // Dettagli specifici Scuolabus
+        if (v.type === 'bus') {
+            ctx.fillStyle = '#0f172a';
+            for (let wx = -20; wx <= 16; wx += 12) {
+                ctx.fillRect(wx, -v.w / 2 + 2, 7, 3);
+                ctx.fillRect(wx, v.w / 2 - 5, 7, 3);
+            }
+        } else {
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(2, -v.w / 2 + 3, 10, v.w - 6);
+            ctx.fillRect(-14, -v.w / 2 + 4, 6, v.w - 8);
+        }
+
+        ctx.fillStyle = '#ff1e56';
+        ctx.fillRect(-v.h / 2, -v.w / 2 + 2, 3, 5);
+        ctx.fillRect(-v.h / 2, v.w / 2 - 7, 3, 5);
+
+        // Lampeggianti Golf-Cart Bidello Ispettore
+        if (v.type === 'inspector') {
+            const flash = Math.sin(v.sirenPhase) > 0;
+            ctx.fillStyle = flash ? '#ff7b00' : '#00d9ff';
+            ctx.shadowBlur = 14;
+            ctx.shadowColor = ctx.fillStyle;
+            ctx.fillRect(-3, -v.w / 2 + 3, 6, v.w - 6);
+            ctx.shadowBlur = 0;
+        }
+
+        ctx.restore();
+    });
+}
+
+function drawBuildings(camX, camY) {
+    const centerX = camX + canvas.width / 2;
+    const centerY = camY + canvas.height / 2;
+
+    buildings.forEach(b => {
+        if (b.x + b.w < camX - 100 || b.x > camX + canvas.width + 100 ||
+            b.y + b.h < camY - 100 || b.y > camY + canvas.height + 100) return;
+
+        const offsetX = ((b.x + b.w / 2) - centerX) * 0.032;
+        const offsetY = ((b.y + b.h / 2) - centerY) * 0.032;
+
+        ctx.fillStyle = b.color;
+        ctx.fillRect(b.x, b.y, b.w, b.h);
+
+        ctx.fillStyle = b.roofColor;
+        ctx.fillRect(b.x + offsetX, b.y + offsetY, b.w, b.h);
+
+        // Lucernari sul tetto delle aule e laboratori
+        if (b.skylight) {
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
+            ctx.fillRect(b.x + offsetX + 45, b.y + offsetY + 45, b.w - 90, 45);
+            ctx.fillRect(b.x + offsetX + 45, b.y + offsetY + b.h - 90, b.w - 90, 45);
+        }
+
+        if (b.neonColor) {
+            ctx.strokeStyle = b.neonColor;
+            ctx.lineWidth = 2.5;
+            ctx.strokeRect(b.x + offsetX + 2, b.y + offsetY + 2, b.w - 4, b.h - 4);
+        }
+
+        // Insegna Padiglione Scolastico sul tetto
+        if (b.label) {
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 15px Orbitron';
+            ctx.textAlign = 'center';
+            ctx.fillText(b.label, b.x + offsetX + b.w / 2, b.y + offsetY + b.h / 2 + 5);
+        }
+    });
+}
+
+function drawTrees() {
+    trees.forEach(t => {
+        ctx.save();
+        ctx.translate(t.x, t.y);
+        ctx.scale(t.scale, t.scale);
+
+        ctx.fillStyle = 'rgba(0,0,0,0.3)';
+        ctx.beginPath(); ctx.arc(4, 5, 18, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = '#059669';
+        ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = '#10b981';
+        ctx.beginPath(); ctx.arc(-4, -4, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+    });
+}
+
+function drawDayNightOverlay() {
+    const h = gameState.timeOfDay;
+    let overlayColor = null;
+
+    if (h >= 17 && h < 20) {
+        overlayColor = 'rgba(255, 65, 130, 0.14)';
+    } else if (h >= 20 || h < 5.5) {
+        overlayColor = 'rgba(10, 14, 38, 0.42)';
+    } else if (h >= 5.5 && h < 8) {
+        overlayColor = 'rgba(255, 180, 90, 0.12)';
+    }
+
+    if (overlayColor) {
+        ctx.fillStyle = overlayColor;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+}
+
+function drawMinimap() {
+    const el = document.getElementById('minimapPlaceholder');
+    if (!el || !gameState.started) return;
+
+    const rect = el.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const radius = rect.width / 2 - 2;
+    const scale = 0.065;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.clip();
+
+    ctx.fillStyle = 'rgba(11, 22, 20, 0.92)';
+    ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+
+    // Padiglioni sul radar
+    ctx.fillStyle = '#334155';
+    buildings.forEach(b => {
+        const mx = cx + (b.x - player.x) * scale;
+        const my = cy + (b.y - player.y) * scale;
+        ctx.fillRect(mx, my, b.w * scale, b.h * scale);
+    });
+
+    // Viali del Campus sul radar
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 3.5;
+    [650, 1350, 2050, 2750, 3450].forEach(rx => {
+        const mx = cx + (rx - player.x) * scale;
+        ctx.beginPath(); ctx.moveTo(mx, cy - radius); ctx.lineTo(mx, cy + radius); ctx.stroke();
+    });
+    [650, 1350, 2050, 2750, 3450].forEach(ry => {
+        const my = cy + (ry - player.y) * scale;
+        ctx.beginPath(); ctx.moveTo(cx - radius, my); ctx.lineTo(cx + radius, my); ctx.stroke();
+    });
+
+    // Bidelleria (Icona ciano)
+    payNSprays.forEach(s => {
+        const mx = cx + (s.x - player.x) * scale;
+        const my = cy + (s.y - player.y) * scale;
+        ctx.fillStyle = '#00f0ff';
+        ctx.fillRect(mx - 3, my - 3, 6, 6);
+    });
+
+    // Missioni o Checkpoint attivo
+    if (!gameState.activeMission) {
+        missionMarkers.forEach(m => {
+            const mx = cx + (m.x - player.x) * scale;
+            const my = cy + (m.y - player.y) * scale;
+            ctx.fillStyle = m.color;
+            ctx.beginPath(); ctx.arc(mx, my, 4.5, 0, Math.PI * 2); ctx.fill();
+        });
+    } else if (gameState.activeMission.checkpoints) {
+        const cp = gameState.activeMission.checkpoints[gameState.activeMission.currentStep];
+        if (cp) {
+            const mx = cx + (cp.x - player.x) * scale;
+            const my = cy + (cp.y - player.y) * scale;
+            ctx.fillStyle = '#fbbf24';
+            ctx.beginPath(); ctx.arc(mx, my, 5.5, 0, Math.PI * 2); ctx.fill();
+        }
+    }
+
+    // Golf-Cart Bidelli Ispettori sul radar
+    vehicles.forEach(v => {
+        if (v.type === 'inspector') {
+            const mx = cx + (v.x - player.x) * scale;
+            const my = cy + (v.y - player.y) * scale;
+            ctx.fillStyle = Math.sin(v.sirenPhase) > 0 ? '#ff7b00' : '#38bdf8';
+            ctx.beginPath(); ctx.arc(mx, my, 3.5, 0, Math.PI * 2); ctx.fill();
+        }
+    });
+
+    ctx.translate(cx, cy);
+    ctx.rotate(player.angle);
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(6, 0);
+    ctx.lineTo(-5, -4);
+    ctx.lineTo(-3, 0);
+    ctx.lineTo(-5, 4);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.restore();
+}
+
+// --- 7. AZIONI DOCENTE, MISSIONI SCOLASTICHE & UI ---
+function enterOrExitVehicle() {
+    audio.init();
+    if (player.inVehicle) {
+        const v = player.inVehicle;
+        player.x = v.x - Math.sin(v.angle) * 28;
+        player.y = v.y + Math.cos(v.angle) * 28;
+        player.inVehicle = null;
+        audio.playDoor();
+        updateControlContextUI(false);
+    } else {
+        let closest = null;
+        let minDist = 65;
+        for (let v of vehicles) {
+            const d = Math.hypot(v.x - player.x, v.y - player.y);
+            if (d < minDist) {
+                minDist = d;
+                closest = v;
+            }
+        }
+        if (closest) {
+            if (closest.type === 'inspector') {
+                addWantedLevel(2);
+                showToast('📋 Hai preso il Golf-Cart del Bidello! +2 Note Disciplinari');
+            }
+            player.inVehicle = closest;
+            closest.isAI = false;
+            audio.playDoor();
+            updateControlContextUI(true);
+            showToast(`🚗 Alla guida di: ${closest.name}`);
+        } else {
+            showToast('Avvicinati a un veicolo nel parcheggio o viale!');
+        }
+    }
+}
+
+function updateControlContextUI(inCar) {
+    const onFoot = document.getElementById('onFootControls');
+    const inCarEl = document.getElementById('inCarControls');
+    const vehHud = document.getElementById('vehicleHudPanel');
+    const iconEnterExit = document.getElementById('iconEnterExit');
+    const labelEnterExit = document.getElementById('labelEnterExit');
+    const iconSec = document.getElementById('iconSecondary');
+    const labelSec = document.getElementById('labelSecondary');
+
+    if (inCar) {
+        onFoot.classList.add('hidden');
+        inCarEl.classList.remove('hidden');
+        inCarEl.classList.add('flex');
+        vehHud.classList.remove('hidden');
+        vehHud.classList.add('flex');
+        document.getElementById('vehicleNameHud').textContent = player.inVehicle.name;
+
+        iconEnterExit.textContent = '🚪';
+        labelEnterExit.textContent = 'ESCI';
+        iconSec.textContent = '📯';
+        labelSec.textContent = 'CLACSON';
+    } else {
+        onFoot.classList.remove('hidden');
+        inCarEl.classList.add('hidden');
+        inCarEl.classList.remove('flex');
+        vehHud.classList.add('hidden');
+        vehHud.classList.remove('flex');
+
+        iconEnterExit.textContent = '🚗';
+        labelEnterExit.textContent = 'ENTRA';
+        iconSec.textContent = '⚡';
+        labelSec.textContent = 'SCATTO';
+    }
+}
+
+function triggerSecondaryAction() {
+    audio.init();
+    if (player.inVehicle) {
+        audio.playHorn(player.inVehicle.type === 'inspector');
+    } else {
+        player.x += Math.cos(player.angle) * 45;
+        player.y += Math.sin(player.angle) * 45;
+        audio.playTone(300, 'sine', 0.1, 0.05, 500);
+    }
+}
+
+function openMissionOffer(m) {
+    gameState.pendingOffer = m;
+    document.getElementById('dialogueAvatar').textContent = m.avatar;
+    document.getElementById('dialogueSender').textContent = m.sender;
+    document.getElementById('dialogueText').textContent = m.text;
+    document.getElementById('dialogueModal').classList.remove('hidden');
+}
+
+function closeDialogue() {
+    document.getElementById('dialogueModal').classList.add('hidden');
+    gameState.pendingOffer = null;
+}
+
+function acceptCurrentOffer() {
+    if (!gameState.pendingOffer) return;
+    const offer = gameState.pendingOffer;
+    closeDialogue();
+    startQuickMission(offer.type, offer.reward, offer.title);
+}
+
+function startQuickMission(type, customReward = null, customTitle = null) {
+    if (gameState.phoneOpen) togglePhoneMenu();
+
+    // Bonus Prof.ssa Grosso: +15% Analisi Logica aggiunge +15% tempo disponibile per le verifiche/consegne!
+    const timeBonus = gameState.character === 'grosso' ? 1.15 : 1.0;
+
+    let mission = null;
+    if (type === 'delivery') {
+        mission = {
+            type: 'delivery',
+            title: customTitle || 'CONSEGNA REGISTRI URGENTI',
+            desc: 'Porta i registri dall’Aula Magna alla Segreteria!',
+            timer: Math.round(70 * timeBonus),
+            reward: customReward || 800,
+            currentStep: 0,
+            checkpoints: [{ x: 1700, y: 1270 }]
+        };
+    } else if (type === 'race') {
+        mission = {
+            type: 'race',
+            title: customTitle || 'SFIDA DI STATISTICA & LOGICA',
+            desc: 'Completa le 3 verifiche nei laboratori del campus!',
+            timer: Math.round(90 * timeBonus),
+            reward: customReward || 1200,
+            currentStep: 0,
+            checkpoints: [
+                { x: 1000, y: 1650 }, // Lab Statistica
+                { x: 1000, y: 1270 }, // Biblioteca
+                { x: 2400, y: 2670 }  // Aule Ala C
+            ]
+        };
+    } else if (type === 'parking') {
+        mission = {
+            type: 'parking',
+            title: customTitle || 'SLALOM PARCHEGGIO DOCENTI',
+            desc: 'Attraversa gli stalli riservati e il parcheggio bus!',
+            timer: Math.round(75 * timeBonus),
+            reward: customReward || 1400,
+            currentStep: 0,
+            checkpoints: [
+                { x: 3100, y: 1550 },
+                { x: 3100, y: 1850 },
+                { x: 3100, y: 2450 }
+            ]
+        };
+    } else if (type === 'escape') {
+        addWantedLevel(3);
+        mission = {
+            type: 'escape',
+            title: customTitle || 'RECUPERO PROIETTORE & GESSETTI',
+            desc: 'Semina tutti i bidelli ispettori (0 Note Disciplinari)!',
+            timer: Math.round(110 * timeBonus),
+            reward: customReward || 2000,
+            currentStep: 0,
+            checkpoints: []
+        };
+    }
+
+    gameState.activeMission = mission;
+    document.getElementById('missionTracker').classList.remove('hidden');
+    document.getElementById('missionTitleHud').textContent = mission.title;
+    document.getElementById('missionDescHud').textContent = mission.desc;
+    showToast(`📚 Incarico avviato: ${mission.title}`);
+}
+
+function endMission(success) {
+    const m = gameState.activeMission;
+    if (success && m) {
+        // Bonus Prof.ssa Grosso: +15% Analisi Logica aumenta i crediti didattici guadagnati
+        const bonus = gameState.character === 'grosso' ? 1.15 : 1.0;
+        const payout = Math.round(m.reward * bonus);
+        gameState.money += payout;
+        gameState.reputation = Math.min(10, +(gameState.reputation + 0.2).toFixed(1));
+        audio.playPickup();
+        showToast(`🏆 INCARICO COMPLETATO! +${payout} PT`);
+        updateStatsHUD();
+    }
+    gameState.activeMission = null;
+    document.getElementById('missionTracker').classList.add('hidden');
+}
+
+function buyUpgrade(type) {
+    audio.init();
+    if (type === 'armor' && gameState.money >= 300) {
+        gameState.money -= 300;
+        player.armor = 100;
+        showToast('☕ Doppio Espresso bevuto: Carica al 100%!');
+    } else if (type === 'medkit' && gameState.money >= 250) {
+        gameState.money -= 250;
+        player.health = 100;
+        showToast('🥐 Merenda Mensa: Energia al 100%!');
+    } else if (type === 'spawnSport' && gameState.money >= 500) {
+        gameState.money -= 500;
+        const sx = player.x + 55;
+        const sy = player.y;
+        vehicles.push(createVehicle({
+            name: 'SCUOLABUS TURBO VIP', type: 'bus', color: '#facc15', stripe: '#ff2a85',
+            maxSpeed: 540, accel: 390, turn: 3.3, w: 30, h: 62
+        }, sx, sy, 0, false));
+        showToast('🚌 Lo Scuolabus VIP è arrivato accanto a te!');
+        togglePhoneMenu();
+    } else if (type === 'clearWanted' && gameState.money >= 600) {
+        gameState.money -= 600;
+        gameState.wantedLevel = 0;
+        updateWantedHUD();
+        showToast('📝 Giustificazione firmata: Note Disciplinari azzerate!');
+    } else {
+        showToast('❌ Crediti scolastici insufficienti!');
+        return;
+    }
+    audio.playPickup();
+    updateStatsHUD();
+}
+
+function addWantedLevel(amount) {
+    gameState.wantedLevel = Math.min(5, gameState.wantedLevel + amount);
+    gameState.policeSightTimer = 7.0;
+    gameState.wantedTimer = 0;
+    updateWantedHUD();
+}
+
+function updateWantedHUD() {
+    const stars = document.querySelectorAll('#wantedStars .star');
+    stars.forEach((star, idx) => {
+        if (idx < gameState.wantedLevel) {
+            star.classList.remove('text-slate-600');
+            star.classList.add('siren-active');
+        } else {
+            star.classList.add('text-slate-600');
+            star.classList.remove('siren-active');
+        }
+    });
+}
+
+function updateStatsHUD() {
+    document.getElementById('moneyDisplay').textContent = `${gameState.money.toLocaleString()} PT`;
+    document.getElementById('repDisplay').textContent = `MEDIA: ${gameState.reputation}/10`;
+    document.getElementById('healthBar').style.width = `${player.health}%`;
+    document.getElementById('armorBar').style.width = `${player.armor}%`;
+}
+
+function updateClockUI() {
+    const hrs = Math.floor(gameState.timeOfDay).toString().padStart(2, '0');
+    const mins = Math.floor((gameState.timeOfDay % 1) * 60).toString().padStart(2, '0');
+    const timeStr = `${hrs}:${mins}`;
+    document.getElementById('clockDisplay').textContent = timeStr;
+    document.getElementById('phoneClock').textContent = timeStr;
+}
+
+function updateDistrictBadge() {
+    let district = 'VIALI DEL CAMPUS';
+    if (player.x < 1350 && player.y < 1350) district = 'BIBLIOTECA CENTRALE';
+    else if (player.x >= 1350 && player.x < 2050 && player.y < 1350) district = 'SEGRETERIA & PRESIDENZA';
+    else if (player.x >= 2050 && player.x < 2750 && player.y < 1350) district = 'AULA MAGNA';
+    else if (player.x >= 2750 && player.y < 1350) district = 'MAGAZZINO & BIDELLERIA';
+    else if (player.x < 1350 && player.y >= 1350 && player.y < 2050) district = 'LAB STATISTICA & INFO';
+    else if (player.x >= 2750 && player.y >= 1350 && player.y < 2050) district = 'PARCHEGGIO DOCENTI';
+    else if (player.x < 1350 && player.y >= 2050 && player.y < 2750) district = 'MENSA & BAR';
+    else if (player.x >= 1350 && player.x < 2050 && player.y >= 2050 && player.y < 2750) district = 'CORTILE RICREAZIONE';
+    else if (player.x >= 2750 && player.y >= 2050 && player.y < 2750) district = 'PARCHEGGIO SCUOLABUS';
+    else if (player.y >= 2750) district = 'CAMPI SPORTIVI & PALESTRA';
+    document.getElementById('districtBadge').textContent = district;
+}
+
+function cycleRadioStation() {
+    audio.init();
+    audio.radioIndex = (audio.radioIndex + 1) % audio.stations.length;
+    const st = audio.stations[audio.radioIndex];
+    document.getElementById('radioStationName').textContent = st.name;
+    document.getElementById('phoneRadioTitle').textContent = `${st.name} (${st.genre})`;
+    showToast(`📻 Filodiffusione: ${st.name}`);
+}
+
+function togglePhoneMenu() {
+    audio.init();
+    gameState.phoneOpen = !gameState.phoneOpen;
+    const modal = document.getElementById('phoneModal');
+    document.getElementById('phoneBadge').classList.add('hidden');
+    if (gameState.phoneOpen) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    } else {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+}
+
+let toastTimeout = null;
+function showToast(msg) {
+    const el = document.getElementById('toastBanner');
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => el.classList.add('hidden'), 3200);
+}
+
+function toggleBigMapHint() {
+    showToast('📍 Radar Campus: Pallini colorati = Incarichi | Ciano = Bidelleria');
+}
+
+function spawnSparks(x, y) {
+    for (let i = 0; i < 10; i++) {
+        particles.push({
+            x, y,
+            vx: (Math.random() - 0.5) * 180,
+            vy: (Math.random() - 0.5) * 180,
+            size: 3,
+            color: '#fbbf24',
+            life: 0.3
+        });
+    }
+}
+
+function normalizeAngle(a) {
+    while (a > Math.PI) a -= Math.PI * 2;
+    while (a < -Math.PI) a += Math.PI * 2;
+    return a;
+}
+
+function formatSeconds(sec) {
+    const m = Math.floor(sec / 60).toString().padStart(2, '0');
+    const s = Math.floor(sec % 60).toString().padStart(2, '0');
+    return `${m}:${s}`;
+}
+
+// --- 8. GESTIONE INPUT TOUCH & TASTIERA ---
+function setupControls() {
+    // Joystick Touch Sinistro
+    const joyZone = document.getElementById('joystickZone');
+    const joyKnob = document.getElementById('joystickKnob');
+    let joyTouchId = null;
+
+    function handleJoystickMove(clientX, clientY) {
+        const rect = joyZone.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const maxDist = rect.width / 2 - 20;
+
+        let dx = clientX - cx;
+        let dy = clientY - cy;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist > maxDist) {
+            dx = (dx / dist) * maxDist;
+            dy = (dy / dist) * maxDist;
+        }
+
+        joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+        input.moveX = dx / maxDist;
+        input.moveY = dy / maxDist;
+    }
+
+    function resetJoystick() {
+        joyTouchId = null;
+        joyKnob.style.transform = 'translate(0px, 0px)';
+        input.moveX = 0;
+        input.moveY = 0;
+    }
+
+    joyZone.addEventListener('touchstart', e => {
+        e.preventDefault();
+        audio.init();
+        const t = e.changedTouches[0];
+        joyTouchId = t.identifier;
+        handleJoystickMove(t.clientX, t.clientY);
+    }, { passive: false });
+
+    joyZone.addEventListener('touchmove', e => {
+        e.preventDefault();
+        for (let t of e.changedTouches) {
+            if (t.identifier === joyTouchId) {
+                handleJoystickMove(t.clientX, t.clientY);
+            }
+        }
+    }, { passive: false });
+
+    joyZone.addEventListener('touchend', e => {
+        for (let t of e.changedTouches) {
+            if (t.identifier === joyTouchId) resetJoystick();
+        }
+    });
+
+    // Helper per pulsanti hold touch/mouse
+    function bindHoldButton(id, prop) {
+        const btn = document.getElementById(id);
+        const start = e => { e.preventDefault(); audio.init(); input[prop] = true; btn.classList.add('active'); };
+        const end = e => { e.preventDefault(); input[prop] = false; btn.classList.remove('active'); };
+        btn.addEventListener('touchstart', start, { passive: false });
+        btn.addEventListener('touchend', end);
+        btn.addEventListener('mousedown', start);
+        btn.addEventListener('mouseup', end);
+        btn.addEventListener('mouseleave', end);
+    }
+
+    bindHoldButton('btnSprint', 'sprint');
+    bindHoldButton('btnGas', 'gas');
+    bindHoldButton('btnBrake', 'brake');
+    bindHoldButton('btnDrift', 'drift');
+
+    document.getElementById('btnEnterExit').addEventListener('click', enterOrExitVehicle);
+    document.getElementById('btnSecondaryAction').addEventListener('click', triggerSecondaryAction);
+    document.getElementById('btnInteract').addEventListener('click', () => {
+        audio.init();
+        showToast('📚 Registro e appunti controllati!');
+    });
+
+    // Supporto Tastiera Desktop (WASD / Frecce)
+    const keys = {};
+    window.addEventListener('keydown', e => {
+        keys[e.code] = true;
+        updateKeyboardMovement();
+        if (e.code === 'KeyF' || e.code === 'Enter') enterOrExitVehicle();
+        if (e.code === 'KeyH') triggerSecondaryAction();
+        if (e.code === 'KeyR') cycleRadioStation();
+        if (e.code === 'KeyM' || e.code === 'Tab') { e.preventDefault(); togglePhoneMenu(); }
+    });
+
+    window.addEventListener('keyup', e => {
+        keys[e.code] = false;
+        updateKeyboardMovement();
+    });
+
+    function updateKeyboardMovement() {
+        let kx = 0, ky = 0;
+        if (keys['KeyA'] || keys['ArrowLeft']) kx -= 1;
+        if (keys['KeyD'] || keys['ArrowRight']) kx += 1;
+        if (keys['KeyW'] || keys['ArrowUp']) ky -= 1;
+        if (keys['KeyS'] || keys['ArrowDown']) ky += 1;
+        input.moveX = kx;
+        input.moveY = ky;
+        input.sprint = !!keys['ShiftLeft'];
+        input.drift = !!keys['Space'];
+    }
+}
+
+// --- 9. AVVIO & RIDIMENSIONAMENTO ---
+function selectCharacter(char) {
+    gameState.character = char;
+    const grossoBtn = document.getElementById('charGrosso');
+    const guarinoBtn = document.getElementById('charGuarino');
+    if (char === 'grosso') {
+        grossoBtn.className = 'char-select-btn p-3 rounded-2xl bg-pink-600/30 border-2 border-pink-500 text-left transition flex items-center gap-3';
+        guarinoBtn.className = 'char-select-btn p-3 rounded-2xl bg-white/5 border-2 border-white/15 text-left transition flex items-center gap-3';
+    } else {
+        guarinoBtn.className = 'char-select-btn p-3 rounded-2xl bg-cyan-600/30 border-2 border-cyan-500 text-left transition flex items-center gap-3';
+        grossoBtn.className = 'char-select-btn p-3 rounded-2xl bg-white/5 border-2 border-white/15 text-left transition flex items-center gap-3';
+    }
+}
+
+document.getElementById('toggleAudioInitBtn').addEventListener('click', () => {
+    audio.enabled = !audio.enabled;
+    const btn = document.getElementById('toggleAudioInitBtn');
+    btn.innerHTML = audio.enabled ? '<span>🔊</span> Audio: ATTIVO' : '<span>🔇</span> Audio: MUTO';
+});
+
+document.getElementById('startGameBtn').addEventListener('click', () => {
+    audio.init();
+    audio.playSchoolBell();
+    document.getElementById('startScreen').classList.add('hidden');
+    document.getElementById('gameHud').classList.remove('hidden');
+    document.getElementById('gameHud').classList.add('flex');
+    gameState.started = true;
+    updateStatsHUD();
+    const profName = gameState.character === 'grosso' ? 'Prof.ssa Grosso (+15% Analisi Logica)' : 'Prof. Guarino (+15% Maneggevolezza Statistica)';
+    showToast(`🔔 Benvenuto al Liceo Leonida, ${profName}!`);
+});
+
+function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+
+let lastTime = 0;
+function gameLoop(timestamp) {
+    const dt = Math.min(0.05, (timestamp - lastTime) / 1000 || 0.016);
+    lastTime = timestamp;
+
+    update(dt);
+    render();
+
+    requestAnimationFrame(gameLoop);
+}
+
+window.onload = function() {
+    resizeCanvas();
+    initWorld();
+    setupControls();
+    requestAnimationFrame(gameLoop);
+};
+</script>
+</body>
+</html>
